@@ -1,5 +1,6 @@
 # Large game build archives are hosted via GitHub Releases (exceeds GitHub 100MB limit)
 game/*.zip
 downloads/*.zip
+webgl/Build/webgl.data
 .DS_Store
 Thumbs.db

@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>銘印病棟：殘像｜THE IMPRINTED: RESIDUAL</title>
+  <meta name="description" content="如果連名字都被抹去，你還能證明自己曾經存在嗎？一款結合像素風探索、心理恐怖、手機蒐證與碎片敘事的獨立遊戲。">
+  <style>
+    /* ==========================================================================
+       1. 設計變數與基礎設定 (黑色、灰綠色、暗紅色、老舊紙張色)
+       ========================================================================== */
+    :root {
+      --bg-void: #070808;
+      --bg-dark: #0c0f0e;
+      --bg-panel: #111514;
+      --bg-card: #151a18;
+      --line-subtle: #252d2a;
+      --line-strong: #3a4641;
+      --text-paper: #dcd6c8;
+      --text-muted: #8c9690;
+      --text-dim: #5c6661;
+      --accent-blood: #8c2323;
+      --accent-blood-bright: #b83232;
+      --accent-hospital: #4b6159;
+      --font-serif: "Noto Serif TC", "PMingLiU", "MingLiU", Georgia, serif;
+      --font-sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      --font-mono: "Courier New", Courier, monospace;
+      --nav-height: 64px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-void);
+      color: var(--text-paper);
+      font-family: var(--font-sans);
+      line-height: 1.75;
+    }
+
+    body {
+      overflow-x: hidden;
+      background-color: var(--bg-void);
+      position: relative;
+    }
+
+    /* 底片雜訊與微弱掃描線氛圍層 (不閃爍，符合規範) */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 900;
+      opacity: 0.04;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.06) 0px,
+          rgba(255, 255, 255, 0.06) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+    }
+
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 899;
+      background: radial-gradient(circle at center, transparent 45%, rgba(0, 0, 0, 0.72) 100%);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    .container {
+      width: min(1140px, 90%);
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       2. 頂部導覽列
+       ========================================================================== */
+    .site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      background: rgba(7, 8, 8, 0.9);
+      border-bottom: 1px solid var(--line-subtle);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      letter-spacing: 0.12em;
+    }
+
+    .brand-zh {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-paper);
+    }
+
+    .brand-en {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--accent-blood-bright);
+      letter-spacing: 0.18em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      transition: color 0.25s ease;
+      position: relative;
+      padding: 4px 0;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-paper);
+    }
+
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 0;
+      height: 1px;
+      background: var(--accent-blood-bright);
+      transition: width 0.25s ease;
+    }
+
+    .nav-links a:hover::after {
+      width: 100%;
+    }
+
+    .menu-toggle {
+      display: none;
+      background: transparent;
+      border: 1px solid var(--line-strong);
+      color: var(--text-paper);
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       3. 按鈕樣式 (銳利硬邊、病歷檔案質感)
+       ========================================================================== */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+      margin-top: 28px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 28px;
+      font-size: 0.9rem;
+      letter-spacing: 0.16em;
+      border: 1px solid var(--line-strong);
+      background: rgba(17, 21, 20, 0.85);
+      color: var(--text-paper);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      text-transform: uppercase;
+    }
+
+    .btn:hover {
+      border-color: var(--text-paper);
+      background: rgba(37, 45, 42, 0.7);
+    }
+
+    .btn-primary {
+      background: var(--accent-blood);
+      border-color: var(--accent-blood-bright);
+      color: #f4efe6;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-blood-bright);
+      border-color: #d44a4a;
+      box-shadow: 0 0 22px rgba(184, 50, 50, 0.35);
+    }
+
+    .btn-disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      border-style: dashed;
+    }
+
+    /* ==========================================================================
+       4. Hero 區塊 (電影海報質感)
+       ========================================================================== */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: calc(var(--nav-height) + 40px) 20px 60px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line-subtle);
+      background:
+        radial-gradient(circle at 50% 35%, rgba(75, 97, 89, 0.2) 0%, rgba(7, 8, 8, 0.95) 65%),
+        linear-gradient(180deg, #070808 0%, #0d1110 55%, #070808 100%);
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.28;
+      filter: grayscale(40%) contrast(1.1);
+      z-index: 0;
+    }
+
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(7, 8, 8, 0.78) 0%,
+        rgba(7, 8, 8, 0.45) 45%,
+        rgba(7, 8, 8, 0.94) 100%
+      );
+      z-index: 1;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 820px;
+    }
+
+    .hero-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.35em;
+      color: var(--accent-blood-bright);
+      margin-bottom: 18px;
+      text-transform: uppercase;
+    }
+
+    .hero-title-zh {
+      font-family: var(--font-serif);
+      font-size: clamp(2.4rem, 6vw, 4.4rem);
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: var(--text-paper);
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.85);
+      margin-bottom: 8px;
+    }
+
+    .hero-title-en {
+      font-family: var(--font-mono);
+      font-size: clamp(0.9rem, 2.2vw, 1.2rem);
+      letter-spacing: 0.32em;
+      color: var(--text-muted);
+      margin-bottom: 30px;
+    }
+
+    .hero-tagline {
+      font-family: var(--font-serif);
+      font-size: clamp(1.15rem, 2.5vw, 1.55rem);
+      color: #e8e1d3;
+      margin-bottom: 16px;
+      letter-spacing: 0.08em;
+    }
+
+    .hero-desc {
+      font-size: 0.98rem;
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto 24px;
+    }
+
+    .hero-genre {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.24em;
+      color: var(--text-paper);
+      border-top: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line-strong);
+      padding: 6px 18px;
+      margin-bottom: 8px;
+    }
+
+    /* ==========================================================================
+       5. 通用區塊排版
+       ========================================================================== */
+    section.block {
+      padding: 96px 0;
+      border-bottom: 1px solid var(--line-subtle);
+      position: relative;
+      z-index: 2;
+    }
+
+    section.block-alt {
+      background-color: var(--bg-dark);
+    }
+
+    .section-head {
+      margin-bottom: 48px;
+      border-left: 3px solid var(--accent-blood);
+      padding-left: 18px;
+    }
+
+    .section-index {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.22em;
+      color: var(--accent-blood-bright);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.6rem, 3.2vw, 2.25rem);
+      letter-spacing: 0.14em;
+      color: var(--text-paper);
+      margin-bottom: 4px;
+    }
+
+    .section-en {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.28em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .section-lead {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      color: #e4ddcf;
+      margin-bottom: 18px;
+      letter-spacing: 0.06em;
+    }
+
+    /* 捲動淡入動畫 */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.75s ease, transform 0.75s ease;
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       6. 01｜Official Trailer
+       ========================================================================== */
+    .trailer-copy {
+      max-width: 720px;
+      margin-bottom: 28px;
+      color: var(--text-muted);
+    }
+
+    .video-frame-wrap {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      background: #050606;
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .video-frame-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .video-fallback {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .video-fallback a {
+      color: var(--accent-blood-bright);
+      border-bottom: 1px solid var(--accent-blood);
+      padding-bottom: 2px;
+    }
+
+    .video-local-poster {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #050606;
+      color: var(--text-paper);
+      text-align: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+
+    .video-local-poster img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.42;
+      filter: contrast(1.08) saturate(0.8);
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+
+    .video-local-poster:hover img {
+      transform: scale(1.03);
+      opacity: 0.56;
+    }
+
+    .video-local-play {
+      position: relative;
+      z-index: 1;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1px solid var(--accent-blood-bright);
+      background: rgba(140, 35, 35, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      padding-left: 4px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
+    }
+
+    .video-local-caption {
+      position: relative;
+      z-index: 1;
+      font-size: 0.9rem;
+      color: var(--text-paper);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    }
+
+    /* ==========================================================================
+       7. 02｜The Story
+       ========================================================================== */
+    .story-paper {
+      background: var(--bg-panel);
+      border: 1px solid var(--line-subtle);
+      padding: clamp(28px, 5vw, 52px);
+      position: relative;
+      max-width: 860px;
+    }
+
+    .story-paper::before {
+      content: "CASE FILE // 02-STORY";
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      color: var(--text-dim);
+    }
+
+    .story-paper p {
+      color: var(--text-paper);
+      margin-bottom: 18px;
+      font-size: 1.02rem;
+    }
+
+    .story-quote {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px dashed var(--line-strong);
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      color: #e9e2d2;
+      letter-spacing: 0.08em;
+    }
+
+    /* ==========================================================================
+       8. 03｜Gameplay Features
+       ========================================================================== */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      padding: 28px;
+      padding-right: 92px;
+      position: relative;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .feature-card:hover {
+      border-color: var(--accent-hospital);
+      transform: translateY(-3px);
+    }
+
+    /* 核心玩法右上角四方形小像素圖格子 */
+    .feature-icon-slot {
+      position: absolute;
+      top: 22px;
+      right: 22px;
+      width: 56px;
+      height: 56px;
+      background: rgba(10, 12, 12, 0.9);
+      border: 1px dashed var(--line-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: border-color 0.25s ease;
+    }
+
+    .feature-card:hover .feature-icon-slot {
+      border-color: var(--accent-blood-bright);
+    }
+
+    .feature-icon-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      padding: 4px;
+    }
+
+    .feature-icon-placeholder {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+      text-align: center;
+      line-height: 1.25;
+      padding: 4px;
+    }
+
+    .feature-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent-blood-bright);
+      letter-spacing: 0.2em;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .feature-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+    }
+
+    .feature-en {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 0.18em;
+      margin-bottom: 14px;
+      display: block;
+    }
+
+    .feature-card p {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    /* ==========================================================================
+       9. 04｜Explore the Hospital (1F / B1 / FN)
+       ========================================================================== */
+    .floor-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+
+    .floor-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--line-subtle);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .media-slot {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #0a0c0c;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line-subtle);
+      cursor: zoom-in;
+    }
+
+    .media-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.45s ease, filter 0.3s ease;
+    }
+
+    .media-slot:hover img {
+      transform: scale(1.04);
+      filter: contrast(1.08);
+    }
+
+    /* 當圖片尚未放入 assets/ 時顯示病歷風占位 */
+    .media-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          #0d1110,
+          #0d1110 10px,
+          #121716 10px,
+          #121716 20px
+        );
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+    }
+
+    .media-placeholder strong {
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+    }
+
+    .floor-body {
+      padding: 24px;
+      flex: 1;
+    }
+
+    .floor-code {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent-blood-bright);
+      letter-spacing: 0.2em;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .floor-body h3 {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      margin-bottom: 4px;
+    }
+
+    .floor-en {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      letter-spacing: 0.18em;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .floor-body p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* ==========================================================================
+       10. 05｜Residual Archive (燈箱圖庫)
+       ========================================================================== */
+    .archive-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .archive-item {
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      overflow: hidden;
+      transition: border-color 0.25s ease;
+    }
+
+    .archive-item:hover {
+      border-color: var(--accent-blood);
+    }
+
+    .archive-caption {
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .archive-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--accent-blood-bright);
+      letter-spacing: 0.12em;
+    }
+
+    /* ==========================================================================
+       11. 06｜Enter the Hospital (遊戲資訊與下載)
+       ========================================================================== */
+    .specs-panel {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 32px;
+      background: var(--bg-panel);
+      border: 1px solid var(--line-strong);
+      padding: clamp(26px, 4vw, 44px);
+    }
+
+    .specs-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .specs-table th,
+    .specs-table td {
+      padding: 11px 8px;
+      border-bottom: 1px solid var(--line-subtle);
+      text-align: left;
+      font-size: 0.94rem;
+    }
+
+    .specs-table th {
+      width: 120px;
+      color: var(--text-dim);
+      font-weight: normal;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.1em;
+    }
+
+    .specs-table td {
+      color: var(--text-paper);
+    }
+
+    .download-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-left: 1px solid var(--line-subtle);
+      padding-left: 32px;
+    }
+
+    .warning-note {
+      margin-top: 22px;
+      padding: 14px 16px;
+      border: 1px solid rgba(184, 50, 50, 0.45);
+      background: rgba(140, 35, 35, 0.12);
+      font-size: 0.84rem;
+      color: #d9b8b8;
+    }
+
+    /* ==========================================================================
+       12. 07｜Behind the Game
+       ========================================================================== */
+    .behind-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 36px;
+    }
+
+    .behind-text p {
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      font-size: 0.96rem;
+    }
+
+    .team-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--line-subtle);
+      padding: 28px;
+    }
+
+    .team-block {
+      margin-bottom: 24px;
+    }
+
+    .team-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .team-block h3 {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      letter-spacing: 0.12em;
+      color: var(--text-paper);
+      margin-bottom: 4px;
+    }
+
+    .team-en {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      color: var(--accent-blood-bright);
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .team-block p {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    /* ==========================================================================
+       13. Footer & 返回頂部
+       ========================================================================== */
+    .site-footer {
+      padding: 56px 0 64px;
+      text-align: center;
+      background: var(--bg-void);
+      position: relative;
+      z-index: 2;
+    }
+
+    .footer-title-en {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      letter-spacing: 0.3em;
+      color: var(--text-paper);
+      margin-bottom: 6px;
+    }
+
+    .footer-title-zh {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      letter-spacing: 0.2em;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .footer-meta {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-dim);
+      line-height: 1.9;
+    }
+
+    .back-to-top {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: 44px;
+      height: 44px;
+      background: rgba(17, 21, 20, 0.92);
+      border: 1px solid var(--line-strong);
+      color: var(--text-paper);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.25s ease;
+      z-index: 950;
+    }
+
+    .back-to-top.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .back-to-top:hover {
+      border-color: var(--accent-blood-bright);
+      background: var(--accent-blood);
+    }
+
+    /* ==========================================================================
+       14. 燈箱 (Lightbox)
+       ========================================================================== */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-inner {
+      max-width: 960px;
+      width: 100%;
+      position: relative;
+      text-align: center;
+    }
+
+    .lightbox-img {
+      max-height: 78vh;
+      margin: 0 auto;
+      border: 1px solid var(--line-strong);
+      background: #0a0c0c;
+    }
+
+    .lightbox-caption {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--text-paper);
+      letter-spacing: 0.08em;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: -42px;
+      right: 0;
+      background: transparent;
+      border: 1px solid var(--line-strong);
+      color: var(--text-paper);
+      padding: 4px 12px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+    }
+
+    .lightbox-close:hover {
+      border-color: var(--accent-blood-bright);
+      color: #fff;
+    }
+
+    /* ==========================================================================
+       15. 響應式調整
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .features-grid,
+      .floor-list,
+      .archive-grid,
+      .specs-panel,
+      .behind-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .download-box {
+        border-left: 0;
+        border-top: 1px solid var(--line-subtle);
+        padding-left: 0;
+        padding-top: 24px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .menu-toggle {
+        display: block;
+      }
+
+      .nav-links {
+        position: fixed;
+        top: var(--nav-height);
+        left: 0;
+        right: 0;
+        background: rgba(7, 8, 8, 0.98);
+        border-bottom: 1px solid var(--line-subtle);
+        flex-direction: column;
+        padding: 18px 0;
+        gap: 14px;
+        display: none;
+      }
+
+      .nav-links.open {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="noise-overlay" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <!-- 頂部導覽列 -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#hero" class="brand">
+        <span class="brand-zh">銘印病棟：殘像</span>
+        <span class="brand-en">RESIDUAL</span>
+      </a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="切換選單">MENU</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#trailer">預告</a></li>
+        <li><a href="#story">故事</a></li>
+        <li><a href="#features">玩法</a></li>
+        <li><a href="#hospital">病棟</a></li>
+        <li><a href="#archive">殘像檔案</a></li>
+        <li><a href="#enter">進入病棟</a></li>
+        <li><a href="#behind">關於製作</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- Hero 區塊 -->
+  <section id="hero" class="hero">
+    <img src="./assets/hero-key-visual.png" alt="銘印病棟：殘像 主視覺" class="hero-bg" onerror="this.style.display='none'">
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="hero-content reveal is-visible">
+      <p class="hero-kicker">AN INDIE HORROR EXPERIENCE</p>
+      <h1 class="hero-title-zh">銘印病棟：殘像</h1>
+      <p class="hero-title-en">THE IMPRINTED: RESIDUAL</p>
+      <p class="hero-tagline">如果連名字都被抹去，你還能證明自己曾經存在嗎？</p>
+      <p class="hero-desc">一款結合像素風探索、心理恐怖、手機蒐證與碎片敘事的獨立遊戲。</p>
+      <div class="hero-genre">2D HORROR / EXPLORATION / MYSTERY</div>
+      <div class="btn-group">
+        <a href="#trailer" class="btn btn-primary">觀看遊戲預告</a>
+        <a href="#enter" class="btn">進入病棟</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01｜Official Trailer -->
+  <section id="trailer" class="block block-alt">
+    <div class="container reveal">
+      <div class="section-head">
+        <span class="section-index">01｜官方遊戲預告</span>
+        <h2 class="section-title">OFFICIAL TRAILER</h2>
+        <span class="section-en">OFFICIAL TRAILER</span>
+      </div>
+      <p class="section-lead">有些東西，不該被忘記。</p>
+      <p class="trailer-copy">循著微弱的光線，走進早已被遺忘的病院。在寂靜與異常之間，尋找那些不曾真正消失的痕跡。</p>
+      <div class="video-frame-wrap" id="videoFrameWrap">
+        <iframe
+          id="trailerIframe"
+          src="https://www.youtube.com/embed/QaBO6AkxVkM?rel=0"
+          title="銘印病棟：殘像 官方遊戲預告"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen>
+        </iframe>
+      </div>
+      <div class="video-fallback">
+        <span>若因本機直接開啟 (file://) 或網路限制導致嵌入播放器顯示錯誤，請使用 VS Code Live Server 預覽或直接前往 YouTube 觀看。</span>
+        <a href="https://youtu.be/QaBO6AkxVkM?si=BDPeUexrDeWgStbA" target="_blank" rel="noopener noreferrer">前往 YouTube 觀看原始預告片 ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02｜The Story -->
+  <section id="story" class="block">
+    <div class="container reveal">
+      <div class="section-head">
+        <span class="section-index">02｜故事背景</span>
+        <h2 class="section-title">THE STORY</h2>
+        <span class="section-en">THE STORY</span>
+      </div>
+      <div class="story-paper">
+        <p class="section-lead">被遺忘的，不只是名字。</p>
+        <p>當你從昏沉中醒來，映入眼簾的是一座早已荒廢的醫院。</p>
+        <p>斑駁的牆面、空無一人的病房、散落的文件，以及不知從何處傳來的異響。</p>
+        <p>你不知道自己為何來到這裡，也無法拼湊出完整的記憶。</p>
+        <p>手中的手機，似乎能捕捉肉眼無法察覺的異常。那些殘留在病院各處的影像，彷彿正在訴說一段被刻意掩埋的過去。</p>
+        <p>隨著調查深入，你逐漸發現，這座醫院所隱藏的秘密，或許與你自身有著無法切割的關係。</p>
+        <p class="story-quote">真相從未消失，只是等待著被重新看見。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03｜Gameplay Features -->
+  <section id="features" class="block block-alt">
+    <div class="container reveal">
+      <div class="section-head">
+        <span class="section-index">03｜核心玩法</span>
+        <h2 class="section-title">GAMEPLAY FEATURES</h2>
+        <span class="section-en">探索。記錄。拼湊真相。</span>
+      </div>
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="feature-icon-slot" title="待補像素圖：./assets/feature-01.png">
+            <img src="./assets/feature-01.png" alt="探索圖示" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <span class="feature-icon-placeholder" style="display:none;">ICON<br>01</span>
+          </div>
+          <span class="feature-num">FEATURE 01</span>
+          <h3>深入廢棄病院</h3>
+          <span class="feature-en">EXPLORE THE UNKNOWN</span>
+          <p>以俯視角像素風探索荒廢的醫療設施，調查病房、護理站與封閉空間，在看似尋常的物件之中尋找異常。</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon-slot" title="待補像素圖：./assets/feature-02.png">
+            <img src="./assets/feature-02.png" alt="手機蒐證圖示" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <span class="feature-icon-placeholder" style="display:none;">ICON<br>02</span>
+          </div>
+          <span class="feature-num">FEATURE 02</span>
+          <h3>手機異常蒐證</h3>
+          <span class="feature-en">CAPTURE THE UNSEEN</span>
+          <p>透過遊戲內的手機拍攝異常現象。鏡頭所捕捉的，或許比肉眼所見更加接近真相。</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon-slot" title="待補像素圖：./assets/feature-03.png">
+            <img src="./assets/feature-03.png" alt="記憶殘像圖示" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <span class="feature-icon-placeholder" style="display:none;">ICON<br>03</span>
+          </div>
+          <span class="feature-num">FEATURE 03</span>
+          <h3>被遺忘的記憶</h3>
+          <span class="feature-en">FRAGMENTS OF MEMORY</span>
+          <p>散落於病院中的記憶殘像，記錄著曾經發生的事件。每一次發現，都可能成為理解過去的關鍵。</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon-slot" title="待補像素圖：./assets/feature-04.png">
+            <img src="./assets/feature-04.png" alt="文件敘事圖示" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <span class="feature-icon-placeholder" style="display:none;">ICON<br>04</span>
+          </div>
+          <span class="feature-num">FEATURE 04</span>
+          <h3>環境與碎片敘事</h3>
+          <span class="feature-en">EVERY TRACE TELLS A STORY</span>
+          <p>從病歷、文件、環境異象與殘留訊息中，逐步拼湊病院的歷史，以及那些未曾被說出口的故事。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04｜Explore the Hospital -->
+  <section id="hospital" class="block">
+    <div class="container reveal">
+      <div class="section-head">
+        <span class="section-index">04｜病棟探索</span>
+        <h2 class="section-title">EXPLORE THE HOSPITAL</h2>
+        <span class="section-en">每一層，都埋藏著不同的秘密。</span>
+      </div>
+      <div class="floor-list">
+        <article class="floor-card">
+          <div class="media-slot" data-caption="1F — 地面樓層｜空蕩的護理站與荒廢病房">
+            <img src="./assets/floor-1f.png" alt="1F 地面樓層實機畫面" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="media-placeholder" style="display:none;">
+              <strong>[ 待補素材 ] floor-1f.png</strong>
+              <span>1F 地面樓層實機截圖</span>
+            </div>
+          </div>
+          <div class="floor-body">
+            <span class="floor-code">1F — 地面樓層</span>
+            <h3>THE FIRST TRACE</h3>
+            <span class="floor-en">LEVEL 01</span>
+            <p>一切開始的地方。空蕩的護理站與荒廢的病房，留下了病院最初的異常痕跡。</p>
+          </div>
+        </article>
+        <article class="floor-card">
+          <div class="media-slot" data-caption="B1 — 地下樓層｜沉寂的地下空間與彼此相連的線索">
+            <img src="./assets/floor-b1.png" alt="B1 地下樓層實機畫面" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="media-placeholder" style="display:none;">
+              <strong>[ 待補素材 ] floor-b1.png</strong>
+              <span>B1 地下樓層實機截圖</span>
+            </div>
+          </div>
+          <div class="floor-body">
+            <span class="floor-code">B1 — 地下樓層</span>
+            <h3>BENEATH THE SURFACE</h3>
+            <span class="floor-en">BASEMENT 01</span>
+            <p>沉寂的地下空間，保存著不願被人發現的過去。越深入調查，越難以忽視那些彼此相連的線索。</p>
+          </div>
+        </article>
+        <article class="floor-card">
+          <div class="media-slot" data-caption="FN — 最終區域｜旅程深處的最終殘像">
+            <img src="./assets/floor-fn.png" alt="FN 最終區域實機畫面" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="media-placeholder" style="display:none;">
+              <strong>[ 待補素材 ] floor-fn.png</strong>
+              <span>FN 最終區域實機截圖</span>
+            </div>
+          </div>
+          <div class="floor-body">
+            <span class="floor-code">FN — 最終區域</span>
+            <h3>THE FINAL RESIDUAL</h3>
+            <span class="floor-en">FINAL SECTOR</span>
+            <p>當記憶逐漸拼湊完整，你將抵達這段旅程的深處。有些答案，或許比未知更加令人恐懼。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05｜Residual Archive -->
+  <section id="archive" class="block block-alt">
+    <div class="container reveal">
+      <div class="section-head">
+        <span class="section-index">05｜殘像檔案</span>
+        <h2 class="section-title">RESIDUAL ARCHIVE</h2>
+        <span class="section-en">有些影像，是記憶留下的傷痕。</span>
+      </div>
+      <p class="trailer-copy">以俯視角像素美術構築探索空間，並透過具有寫實恐怖氛圍的記憶插畫，呈現現實與殘像之間的視覺反差。</p>
+      <div class="archive-grid">
+        <figure class="archive-item">
+          <div class="media-slot" data-caption="殘像檔案 01｜遊戲實機畫面">
+            <img src="./assets/archive-01.png" alt="遊戲實機畫面" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="media-placeholder" style="display:none;">
+              <strong>[ 待補素材 ] archive-01.png</strong>
+              <span>實機截圖</span>
+            </div>
+          </div>
+          <figcaption class="archive-caption">
+            <span>病院探索實機畫面</span>
+            <span class="archive-tag">SCREENSHOT</span>
+          </figcaption>
+        </figure>
+        <figure class="archive-item">
+          <div class="media-slot" data-caption="殘像檔案 02｜手機蒐證介面">
+            <img src="./assets/archive-02.png" alt="手機拍照與介面截圖" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="media-placeholder" style="display:none;">
+              <strong>[ 待補素材 ] archive-02.png</strong>
+              <span>手機拍照介面</span>
+            </div>
+          </div>
+          <figcaption class="archive-caption">
+            <span>手機異常拍攝介面</span>
+            <span class="archive-tag">PHONE UI</span>
+          </figcaption>
+        </figure>
+        <figure class="archive-item">
+          <div class="media-slot" data-caption="殘像檔案 03｜角色設計展示">
+            <img src="./assets/archive-03.png" alt="角色設計" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="media-placeholder" style="display:none;">
+              <strong>[ 待補素材 ] archive-03.png</strong>
+              <span>主角01 / 02 / 院長</span>
+            </div>
+          </div>
+          <figcaption class="archive-caption">
+            <span>角色視覺設計</span>
+            <span class="archive-tag">CHARACTER</span>
+          </figcaption>
+        </figure>
+        <figure class="archive-item">
+          <div class="media-slot" data-caption="殘像檔案 04｜記憶插畫（無劇透公開版）">
+            <img src="./assets/archive-04.png" alt="記憶插畫 MEM_01" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="media-placeholder" style="display:none;">
+              <strong>[ 待補素材 ] archive-04.png</strong>
+              <span>MEM 插畫（無劇透版）</span>
+            </div>
+          </div>
+          <figcaption class="archive-caption">
+            <span>記憶殘像插畫 01</span>
+            <span class="archive-tag">MEMORY</span>
+          </figcaption>
+        </figure>
+        <figure class="archive-item">
+          <div class="media-slot" data-caption="殘像檔案 05｜記憶插畫（無劇透公開版）">
+            <img src="./assets/archive-05.png" alt="記憶插畫 MEM_02" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="media-placeholder" style="display:none;">
+              <strong>[ 待補素材 ] archive-05.png</strong>
+              <span>MEM 插畫（無劇透版）</span>
+            </div>
+          </div>
+          <figcaption class="archive-caption">
+            <span>記憶殘像插畫 02</span>
+            <span class="archive-tag">MEMORY</span>
+          </figcaption>
+        </figure>
+        <figure class="archive-item">
+          <div class="media-slot" data-caption="殘像檔案 06｜病棟異常場景">
+            <img src="./assets/archive-06.png" alt="病棟異常場景" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="media-placeholder" style="display:none;">
+              <strong>[ 待補素材 ] archive-06.png</strong>
+              <span>實機氛圍圖</span>
+            </div>
+          </div>
+          <figcaption class="archive-caption">
+            <span>廢棄病棟氛圍截圖</span>
+            <span class="archive-tag">ENVIRONMENT</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06｜Enter the Hospital -->
+  <section id="enter" class="block">
+    <div class="container reveal">
+      <div class="section-head">
+        <span class="section-index">06｜進入病棟</span>
+        <h2 class="section-title">ENTER THE HOSPITAL</h2>
+        <span class="section-en">你準備好面對那些被遺忘的記憶了嗎？</span>
+      </div>
+      <div class="specs-panel">
+        <table class="specs-table">
+          <tbody>
+            <tr><th>遊戲名稱</th><td>《銘印病棟：殘像》</td></tr>
+            <tr><th>英文名稱</th><td>The Imprinted: Residual</td></tr>
+            <tr><th>遊戲類型</th><td>2D 恐怖探索解謎</td></tr>
+            <tr><th>遊戲引擎</th><td>Unity 2D</td></tr>
+            <tr><th>遊戲語言</th><td>繁體中文</td></tr>
+            <tr><th>遊玩平台</th><td>Windows PC</td></tr>
+            <tr><th>作品版本</th><td>課程開發展示版</td></tr>
+          </tbody>
+        </table>
+        <div class="download-box">
+          <p class="section-lead" style="font-size:1.05rem;">Windows PC 正式展示版開放下載</p>
+          <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:20px;">
+            《銘印病棟：殘像》Windows 完整 Build 壓縮檔（Build 720，約 166 MB）已開放下載。下載後請解壓縮並執行資料夾內的遊戲執行檔即可開始遊玩。
+          </p>
+          <div class="btn-group" style="justify-content:flex-start; margin-top:0;">
+            <a
+              id="downloadGameBtn"
+              href="https://github.com/Mercury5096/the-imprinted-website/releases/download/build-720/TheImprintedResidual-Build720.zip"
+              class="btn btn-primary"
+            >下載遊戲 Windows 版 (ZIP · 166 MB)</a>
+          </div>
+          <div class="warning-note">
+            <strong>恐怖內容提示：</strong>本作包含陰暗場景、心理恐怖、突發音效及超自然異象等元素。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07｜Behind the Game -->
+  <section id="behind" class="block block-alt">
+    <div class="container reveal">
+      <div class="section-head">
+        <span class="section-index">07｜關於製作</span>
+        <h2 class="section-title">BEHIND THE GAME</h2>
+        <span class="section-en">Human Creativity × AI Collaboration</span>
+      </div>
+      <div class="behind-grid">
+        <div class="behind-text">
+          <p class="section-lead">人類創意與人工智慧協作的遊戲開發實踐。</p>
+          <p>《銘印病棟：殘像》是一項以 Unity 2D 為基礎的課程遊戲開發專案，探索人類創作者如何運用人工智慧輔助遊戲企劃、程式開發、美術素材製作與系統整合。</p>
+          <p>在製作過程中，團隊以人類主導創意方向、敘事設計、場景配置與品質驗證，並結合 AI 輔助工具，逐步建立從概念發想到可玩原型的開發流程。</p>
+          <p>本作不僅是一段恐怖探索體驗，也是一次關於人類與 AI 如何共同完成遊戲開發的實踐。</p>
+        </div>
+        <aside class="team-card">
+          <div class="team-block">
+            <h3>製作團隊</h3>
+            <span class="team-en">DEVELOPMENT TEAM</span>
+            <p>黃柯螢、郭雯靜、李庭葦</p>
+          </div>
+          <div class="team-block">
+            <h3>開發工具</h3>
+            <span class="team-en">DEVELOPMENT TOOLS</span>
+            <p>Unity · C# · Visual Studio Code · GitHub Copilot · AI-Assisted Development</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <p class="footer-title-en">THE IMPRINTED: RESIDUAL</p>
+      <p class="footer-title-zh">銘印病棟：殘像</p>
+      <p class="footer-meta">
+        © 2026 Development Team.<br>
+        Academic Game Development Project.<br>
+        本作品為課程開發展示專案。
+      </p>
+    </div>
+  </footer>
+
+  <!-- 返回頂部 -->
+  <button type="button" class="back-to-top" id="backToTop" aria-label="返回頂部">↑</button>
+
+  <!-- 圖片燈箱 -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="圖片放大檢視">
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" id="lightboxClose">ESC 關閉 ✕</button>
+      <img src="" alt="" class="lightbox-img" id="lightboxImg">
+      <p class="lightbox-caption" id="lightboxCaption"></p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 1. 手機選單開關
+      const menuToggle = document.getElementById('menuToggle');
+      const navLinks = document.getElementById('navLinks');
+      if (menuToggle && navLinks) {
+        menuToggle.addEventListener('click', function () {
+          navLinks.classList.toggle('open');
+        });
+        navLinks.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            navLinks.classList.remove('open');
+          });
+        });
+      }
+
+      // 2. 捲動淡入動畫 (IntersectionObserver)
+      const revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        revealEls.forEach(function (el) { observer.observe(el); });
+      } else {
+        revealEls.forEach(function (el) { el.classList.add('is-visible'); });
+      }
+
+      // 3. 返回頂部按鈕
+      const backToTop = document.getElementById('backToTop');
+      window.addEventListener('scroll', function () {
+        if (window.scrollY > 400) {
+          backToTop.classList.add('show');
+        } else {
+          backToTop.classList.remove('show');
+        }
+      });
+      backToTop.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // 4. 圖片燈箱 (支援點擊關閉與 ESC 關閉)
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxCaption = document.getElementById('lightboxCaption');
+      const lightboxClose = document.getElementById('lightboxClose');
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+        lightboxImg.src = '';
+      }
+
+      document.querySelectorAll('.media-slot').forEach(function (slot) {
+        slot.addEventListener('click', function () {
+          const img = slot.querySelector('img');
+          // 只有當圖片實際存在且載入成功時才開啟燈箱
+          if (!img || img.style.display === 'none' || !img.complete || img.naturalWidth === 0) {
+            return;
+          }
+          lightboxImg.src = img.src;
+          lightboxImg.alt = img.alt;
+          lightboxCaption.textContent = slot.getAttribute('data-caption') || img.alt;
+          lightbox.classList.add('open');
+        });
+      });
+
+      lightboxClose.addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && lightbox.classList.contains('open')) {
+          closeLightbox();
+        }
+      });
+
+      // 5. 本機與線上環境適配 (下載連結與 file:// 預告片保護)
+      const isLocalFile = window.location.protocol === 'file:';
+      const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const downloadGameBtn = document.getElementById('downloadGameBtn');
+      if (downloadGameBtn && (isLocalFile || isLocalHost)) {
+        downloadGameBtn.href = './game/TheImprintedResidual-Build720.zip';
+        downloadGameBtn.setAttribute('download', 'TheImprintedResidual-Build720.zip');
+      }
+
+      const videoFrameWrap = document.getElementById('videoFrameWrap');
+      if (videoFrameWrap && isLocalFile) {
+        videoFrameWrap.innerHTML =
+          '<a class="video-local-poster" href="https://youtu.be/QaBO6AkxVkM?si=BDPeUexrDeWgStbA" target="_blank" rel="noopener noreferrer">' +
+            '<img src="https://i.ytimg.com/vi/QaBO6AkxVkM/maxresdefault.jpg" alt="銘印病棟：殘像 官方遊戲預告" onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/QaBO6AkxVkM/hqdefault.jpg\';">' +
+            '<span class="video-local-play" aria-hidden="true">&#9654;</span>' +
+            '<span class="video-local-caption">本機直接開啟 (file://) 無法內嵌 YouTube 播放器，點擊前往 YouTube 觀看預告片 ↗</span>' +
+          '</a>';
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Large game build archives are hosted via GitHub Releases (exceeds GitHub 100MB limit)
+game/*.zip
+downloads/*.zip
+.DS_Store
+Thumbs.db
